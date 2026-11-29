@@ -5,7 +5,7 @@
 // top of the screen to wherever its rays hit the reef, filled with a smooth fade.
 class SunBeams {
   constructor(sceneWidth) {
-    let coverage = 0.4;  // fraction of the width that gets light
+    let coverage = 1.0;  // fraction of the width that gets light
     let bandCount = 3;
     this.beams = [];
 

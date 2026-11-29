@@ -1,6 +1,6 @@
 // Scene 1: a school of fish in a deep-navy reef. Black, white and navy.
 //
-// - The reef is a fixed noise field drawn with marching squares (TerrainField.js).
+// - The reef is a noise field drawn with marching squares (TerrainField.js). It can drift.
 // - The fish flock (boids) and bounce off the reef edge (Boid.js).
 // - Each fish is a thin inverse-kinematics spine that flows with a noise field (Fish.js).
 // - Fish give off bubbles that float up and fade (Vapor.js).
@@ -8,8 +8,13 @@
 //   They are drawn between the water and the reef, so they never show inside it.
 //
 // Every scene is drawn in a fixed 1920x1080 space. The driver scales it for 1080p/4K export.
-// Which slice of the noise the reef is built from. Try other numbers for other layouts.
-const REEF_LAYOUT = 2.5;
+// Which slice of the noise the reef starts from (0 to 2.5), picked with p5's random().
+// It's picked again every time the scene resets (page load, Restart, new export).
+let reefLayout = 0;
+
+// How fast the reef drifts, in noise units per tick. 0 = the reef stands still.
+// (0.0035 is a slow, calm drift. This is the "time" variable for the reef.)
+const REEF_DRIFT_SPEED = 0.0;
 
 class FlockingMarchingScene {
   constructor() {
@@ -21,14 +26,17 @@ class FlockingMarchingScene {
 
   // Start over from the beginning. Seeded so every run (and every export) is identical.
   reset() {
+    // New reef every time. Picked before randomSeed() so it's truly random, not seeded.
+    reefLayout = random(0, 2.5);
     randomSeed(this.seed);
     noiseSeed(this.seed);
     this.time = 0; // seconds
 
-    // The reef never moves: it's built once from one fixed slice of the noise.
-    // (Change REEF_LAYOUT to get a different reef.)
-    this.field = new TerrainField(1920, 1080, 15, this.seed, 0.3);
-    this.field.update(REEF_LAYOUT);
+    // The reef starts from one fixed slice of the noise (reefLayout), then drifts through the
+    // noise over time. reefTime is how far it has drifted.
+    this.reefTime = 0;
+    this.field = new TerrainField(1920, 1080, 15, this.seed, 0.45);
+    this.field.update(reefLayout + this.reefTime);
 
     this.school = [];
     for (let i = 0; i < 200; i += 1) {
@@ -54,6 +62,12 @@ class FlockingMarchingScene {
   // One simulation tick (the driver runs 60 of these per second).
   update() {
     this.time += 1 / 60;
+
+    // Move the reef (only recompute it if it's actually drifting)
+    if (REEF_DRIFT_SPEED !== 0) {
+      this.reefTime += REEF_DRIFT_SPEED;
+      this.field.update(reefLayout + this.reefTime);
+    }
 
     for (let fish of this.school) {
       fish.run(this.school, this.field, this.params, this.time);
